@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChitChat - Modern Messenger</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --background-light: #F9F9F9;
+            --sidebar-bg: #FFFFFF;
+            --chat-bg: #F0F2F5;
+            --border-color: #EAEAEA;
+            --accent-color: #005FFF;
+            --text-primary: #0D0D0D;
+            --text-secondary: #65676B;
+            --hover-bg: #F0F2F5;
+            --font-family: 'Inter', sans-serif;
+        }
+
+        /* --- Base & Scrollbar --- */
+        * { box-sizing: border-box; }
+        body, html { font-family: var(--font-family); margin: 0; height: 100%; overflow: hidden; background-color: var(--background-light); color: var(--text-primary); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+        .container { display: flex; height: 100%; }
+        
+        /* --- Sidebar --- */
+        #sidebar { 
+            width: 280px; 
+            background: var(--sidebar-bg); 
+            border-right: 1px solid var(--border-color); 
+            display: flex; 
+            flex-direction: column; 
+            padding: 1.5rem; 
+            transition: width 0.3s ease;
+        }
+        #sidebar h2, #sidebar h3 { 
+            margin-top: 0; 
+            padding-bottom: 1rem; 
+            border-bottom: 1px solid var(--border-color);
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .list { list-style-type: none; padding: 0; margin: 10px 0; overflow-y: auto; }
+        .list li { 
+            display: flex;
+            align-items: center;
+            padding: 12px; 
+            cursor: pointer; 
+            border-radius: 8px; 
+            font-weight: 500; 
+            margin-bottom: 4px;
+            transition: background-color 0.2s ease;
+        }
+        .list li:hover { background-color: var(--hover-bg); }
+        .list li.active { background-color: var(--accent-color); color: white; }
+        .avatar { width: 32px; height: 32px; border-radius: 50%; background-color: #ddd; margin-right: 12px; font-weight: 600; display: flex; justify-content: center; align-items: center; color: var(--text-primary); }
+        .list li.active .avatar { color: white; background-color: rgba(255,255,255,0.3); }
+
+        #group-form { display: flex; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color); }
+        #group-input { flex-grow: 1; border: 1px solid var(--border-color); padding: 10px; border-radius: 8px 0 0 8px; font-size: 1rem; }
+        #group-form button { border: none; background: var(--accent-color); color: white; padding: 10px 15px; border-radius: 0 8px 8px 0; cursor: pointer; font-size: 1.2rem; }
+
+        /* --- Chat Area --- */
+        #chat-container { flex-grow: 1; display: flex; flex-direction: column; background-color: var(--chat-bg); }
+        #chat-header { padding: 1.5rem; border-bottom: 1px solid var(--border-color); font-size: 1.25rem; font-weight: 600; background: var(--sidebar-bg); }
+        #messages { flex-grow: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; }
+        .message-item { display: flex; margin-bottom: 1.5rem; max-width: 65%; animation: fadeIn 0.3s ease; }
+        .message-content { padding: 12px 16px; border-radius: 20px; }
+        .message-sender { font-weight: 600; font-size: 0.85rem; margin-bottom: 5px; color: var(--text-secondary); }
+        .message-item.sent { align-self: flex-end; }
+        .message-item.sent .message-content { background-color: var(--accent-color); color: white; border-bottom-right-radius: 5px; }
+        .message-item.received { align-self: flex-start; }
+        .message-item.received .message-content { background-color: var(--sidebar-bg); border-bottom-left-radius: 5px; }
+        #typing-indicator { padding: 0 1.5rem; height: 24px; font-style: italic; color: var(--text-secondary); transition: opacity 0.3s ease; }
+
+        #form { display: flex; padding: 1rem 1.5rem; background-color: var(--sidebar-bg); border-top: 1px solid var(--border-color); }
+        #input { border: 1px solid var(--border-color); padding: 12px; flex-grow: 1; border-radius: 8px; font-size: 1rem; }
+        #form button { background: var(--accent-color); border: none; padding: 12px 20px; color: white; border-radius: 8px; cursor: pointer; margin-left: 10px; font-size: 1rem; font-weight: 600; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- Login --- */
+        #login-container { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; }
+        #login-form input { font-size: 1.1rem; padding: 12px 20px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 1rem; text-align: center; }
+        #login-form button { font-size: 1.1rem; padding: 12px 30px; border: none; background-color: var(--accent-color); color: white; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div id="login-container">
+        <h1>Welcome to ChitChat</h1>
+        <p style="color: var(--text-secondary); margin-top: -10px; margin-bottom: 30px;">The modern, real-time messenger.</p>
+        <form id="login-form">
+            <input id="username-input" placeholder="Enter your username" required autocomplete="off" />
+            <button type="submit">Join Chat</button>
+        </form>
+    </div>
+
+    <div id="app-container" class="container" style="display: none;">
+        <div id="sidebar">
+            <h2>Online Users</h2>
+            <ul id="user-list" class="list"></ul>
+            <h3 style="margin-top: 20px;">Groups</h3>
+            <ul id="group-list" class="list"></ul>
+            <form id="group-form">
+                <input id="group-input" placeholder="Create group..." autocomplete="off" />
+                <button type="submit">+</button>
+            </form>
+        </div>
+        <div id="chat-container">
+            <div id="chat-header">Select a chat to begin</div>
+            <div id="messages"></div>
+            <div id="typing-indicator"></div>
+            <form id="form" action="">
+                <input id="input" autocomplete="off" placeholder="Type a message..." /><button>Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        // DOM Elements
+        const loginForm = document.getElementById('login-form');
+        const usernameInput = document.getElementById('username-input');
+        const loginContainer = document.getElementById('login-container');
+        const appContainer = document.getElementById('app-container');
+        const userList = document.getElementById('user-list');
+        const groupList = document.getElementById('group-list');
+        const groupForm = document.getElementById('group-form');
+        const groupInput = document.getElementById('group-input');
+        const chatHeader = document.getElementById('chat-header');
+        const messages = document.getElementById('messages');
+        const form = document.getElementById('form');
+        const input = document.getElementById('input');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        let currentUser = '';
+        let activeChat = null;
+        let typingTimer;
+        const TYPING_TIMER_LENGTH = 1500;
+
+        // ---- LOGIN ----
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = usernameInput.value;
+            if (username) {
+                currentUser = username;
+                socket.emit('user-joined', username);
+                loginContainer.style.display = 'none';
+                appContainer.style.display = 'flex';
+            }
+        });
+
+        // ---- UTILITY & UI ----
+        const createAvatar = (name) => {
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.textContent = name.charAt(0).toUpperCase();
+            return avatar;
+        };
+
+        const setActiveChat = (type, name) => {
+            activeChat = { type, name };
+            chatHeader.textContent = `Chat with ${name}`;
+            messages.innerHTML = '';
+            socket.emit('request-chat-history', { recipient: name, type });
+            document.querySelectorAll('.list li').forEach(item => item.classList.remove('active'));
+            const activeElement = document.querySelector(`.list li[data-name="${name}"]`);
+            if (activeElement) activeElement.classList.add('active');
+        };
+
+        // ---- SIDEBAR LOGIC ----
+        socket.on('online-users', (users) => {
+            userList.innerHTML = '';
+            users.filter(u => u !== currentUser).forEach(user => {
+                const li = document.createElement('li');
+                li.dataset.name = user;
+                li.appendChild(createAvatar(user));
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = user;
+                li.appendChild(nameSpan);
+                li.addEventListener('click', () => setActiveChat('private', user));
+                userList.appendChild(li);
+            });
+        });
+
+        socket.on('group-list', (groups) => {
+            groupList.innerHTML = '';
+            groups.forEach(group => {
+                const li = document.createElement('li');
+                li.dataset.name = group;
+                li.appendChild(createAvatar(group));
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = group;
+                li.appendChild(nameSpan);
+                li.addEventListener('click', () => {
+                    socket.emit('join-group', group);
+                    setActiveChat('group', group);
+                });
+                groupList.appendChild(li);
+            });
+        });
+
+        // ---- GROUP CREATION ----
+        groupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (groupInput.value) {
+                socket.emit('create-group', groupInput.value);
+                groupInput.value = '';
+            }
+        });
+
+        // ---- MESSAGING ----
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (input.value && activeChat) {
+                clearTimeout(typingTimer);
+                socket.emit('typing-stop', { recipient: activeChat.name, type: activeChat.type });
+                
+                socket.emit('chat-message', {
+                    recipient: activeChat.name,
+                    message: input.value,
+                    type: activeChat.type
+                });
+                addMessage(currentUser, input.value, activeChat.type, true);
+                input.value = '';
+            }
+        });
+
+        input.addEventListener('input', () => {
+            if (activeChat) {
+                clearTimeout(typingTimer);
+                socket.emit('typing-start', { recipient: activeChat.name, type: activeChat.type });
+                typingTimer = setTimeout(() => {
+                    socket.emit('typing-stop', { recipient: activeChat.name, type: activeChat.type });
+                }, TYPING_TIMER_LENGTH);
+            }
+        });
+
+        socket.on('chat-history', (history) => {
+            history.forEach(msg => {
+                addMessage(msg.sender, msg.content, msg.type, msg.sender === currentUser);
+            });
+        });
+
+        socket.on('chat-message', ({ sender, message, type }) => {
+            const chatName = type === 'private' ? sender : type;
+            if (activeChat && activeChat.name === chatName) {
+                 addMessage(sender, message, type, false);
+            }
+        });
+
+        // ---- TYPING INDICATORS ----
+        socket.on('typing-start', ({ sender, type }) => {
+            const chatName = type === 'private' ? sender : type;
+            if (activeChat && activeChat.name === chatName) {
+                typingIndicator.textContent = `${sender} is typing...`;
+            }
+        });
+
+        socket.on('typing-stop', ({ sender, type }) => {
+            const chatName = type === 'private' ? sender : type;
+            if (activeChat && activeChat.name === chatName) {
+                typingIndicator.textContent = '';
+            }
+        });
+        
+        // ---- ADD MESSAGE TO UI ----
+        const addMessage = (sender, message, type, isSent) => {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = `message-item ${isSent ? 'sent' : 'received'}`;
+
+            const messageBubble = document.createElement('div');
+            
+            if (type === 'group' && !isSent) {
+                const senderDiv = document.createElement('div');
+                senderDiv.className = 'message-sender';
+                senderDiv.textContent = sender;
+                messageBubble.appendChild(senderDiv);
+            }
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = message;
+            messageBubble.appendChild(contentDiv);
+            
+            messageWrapper.appendChild(messageBubble);
+            messages.appendChild(messageWrapper);
+            messages.scrollTop = messages.scrollHeight;
+        };
+    </script>
+</body>
+</html>
